@@ -36,6 +36,6 @@ app.all("*splat", notFound);
 // Error Handler middleware
 app.use(handler);
 
-app.listen("8080", () => {
-  console.log("server is listening to 8080");
+app.listen(process.env.PORT, () => {
+  console.log("server is listening");
 });
