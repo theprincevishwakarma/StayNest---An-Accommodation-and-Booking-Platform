@@ -1,18 +1,15 @@
-const User = require("../models/user");
+const userService = require("../services/user");
 
-module.exports.renderSignupForm = (req, res) => {
+exports.renderSignupForm = (req, res) => {
   res.render("./auth/signup", { showSearch: false });
 };
 
-module.exports.signup = async (req, res, next) => {
+exports.signup = async (req, res, next) => {
+  const { password, ...data } = req.body.user;
   try {
-    let { username, email, password, name, phoneNo, location } = req.body.user;
-    const newUser = new User({ email, username, name, phoneNo, location });
-    const registeredUser = await User.register(newUser, password);
-    req.login(registeredUser, (err) => {
-      if (err) {
-        return next(err);
-      }
+    const user = await userService.register(data, password);
+    req.login(user, (err) => {
+      if (err) return next(err);
       req.flash("success", "Welcome to StayNest!");
       res.redirect("/listings");
     });
@@ -22,21 +19,18 @@ module.exports.signup = async (req, res, next) => {
   }
 };
 
-module.exports.renderLoginForm = (req, res) => {
+exports.renderLoginForm = (req, res) => {
   res.render("./auth/login", { showSearch: false });
 };
 
-module.exports.login = (req, res) => {
+exports.login = (req, res) => {
   req.flash("success", "Welcome back to StayNest!");
-  let redirectUrl = res.locals.redirectUrl || "/listings";
-  res.redirect(redirectUrl);
+  res.redirect(res.locals.redirectUrl || "/listings");
 };
 
-module.exports.logout = (req, res, next) => {
+exports.logout = (req, res, next) => {
   req.logout((err) => {
-    if (err) {
-      return next(err);
-    }
+    if (err) return next(err);
     req.flash("success", "You are logged out!");
     res.redirect("/listings");
   });

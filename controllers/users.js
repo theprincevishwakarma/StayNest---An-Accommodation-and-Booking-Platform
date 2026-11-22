@@ -1,79 +1,63 @@
-const User = require("../models/user");
-const Listing = require("../models/listing");
-const Review = require("../models/review");
+const userService = require("../services/user");
 
-module.exports.renderUserProfile = (req, res) => {
-  res.render("./users/profile", { showSearch: false });
+exports.renderUserProfile = async (req, res) => {
+  const stats = await userService.getStats(req.user._id);
+  res.render("./users/profile", { ...stats, showSearch: false });
 };
 
-module.exports.destroyUser = async (req, res) => {
-  let { currUser } = res.locals;
-  await User.findByIdAndDelete(currUser._id);
-  res.redirect("/listings");
-};
-
-module.exports.renderEditForm = (req, res) => {
-  res.render("./users/edit");
-};
-
-module.exports.updateUser = async (req, res, next) => {
-  const user = await User.findById(req.user._id);
-  let { username } = req.body.user;
-  const existingUser = await User.findOne({
-    username,
-    _id: { $ne: user._id },
-  });
-
-  if (existingUser) {
-    req.flash("error", "Username already exists!");
-    return res.redirect(`/${user.username}/edit`);
-  }
-
-  user.set({
-    ...req.body.user,
-    name: {
-      firstName: req.body.user.name.firstName,
-      lastName: req.body.user.name.lastName,
-    },
-  });
-
-  await user.save();
-
-  req.login(user, (err) => {
+exports.destroyUser = async (req, res, next) => {
+  const id = req.user._id;
+  req.logout(async (err) => {
     if (err) return next(err);
-    req.flash("success", "Information update successfully!");
-    res.redirect(`/${user.username}`);
+    await userService.deleteAccount(id);
+    res.redirect("/listings");
   });
 };
 
-module.exports.renderChangePasswordForm = (req, res) => {
-  res.render("./users/newpassword", { showSearch: false });
+exports.renderEditForm = (req, res, next) => res.render("./users/edit");
+
+exports.updateUser = async (req, res, next) => {
+  try {
+    const user = await userService.updateProfile(req.user._id, req.body.user);
+    req.login(user, (err) => {
+      if (err) return next(err);
+      req.flash("success", "Information updated successfully!");
+      res.redirect(`/${user.username}`);
+    });
+  } catch (e) {
+    if (e.statusCode !== 409) throw e;
+    req.flash("error", e.message);
+    res.redirect(`/${req.user.username}/edit`);
+  }
 };
 
-module.exports.updatePassword = async (req, res) => {
+exports.renderChangePasswordForm = (req, res) =>
+  res.render("./users/newpassword", { showSearch: false });
+
+exports.updatePassword = async (req, res) => {
   let { oldpassword, newpassword, newpasswordconfirm } = req.body;
-
-  if (!(newpassword === newpasswordconfirm)) {
-    req.flash("error", "Confirm password does not match!");
-    return res.redirect(`/${req.user.username}/newpassword`);
-  }
-
   try {
-    await req.user.changePassword(oldpassword, newpasswordconfirm);
+    await userService.changePassword(
+      req.user,
+      oldpassword,
+      newpassword,
+      newpasswordconfirm,
+    );
 
     req.flash("success", "Password changed successfully!");
     res.redirect(`/${req.user.username}`);
   } catch (err) {
-    req.flash("error", "Old password is incorrect!");
+    if (e.statusCode !== 400) throw e;
+    req.flash("error", e.message);
     res.redirect(`/${req.user.username}/newpassword`);
   }
 };
 
-module.exports.renderAllListings = async (req, res) => {
-  const listings = await Listing.find({ owner: req.user._id });
-  if (listings.length != 0) {
-    return res.render("./users/listings", { listings, showSearch: false });
+exports.renderAllListings = async (req, res) => {
+  const listings = await userService.getListings(req.user._id);
+  if (!listings.length) {
+    req.flash("success", "Create Your StayNest!");
+    return res.redirect("/listings/new");
   }
-  req.flash("success", "Create Your StayNest!");
-  res.redirect("/listings/new");
+  res.render("./users/listings", { listings, showSearch: false });
 };

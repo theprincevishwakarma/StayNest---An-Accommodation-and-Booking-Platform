@@ -1,5 +1,5 @@
-const { cloudinary } = require("../config/cloudConfig");
 const ExpressError = require("../utils/ExpressError");
+const { deleteImage } = require("../integrations/image");
 
 const {
   listingSchema,
@@ -10,16 +10,11 @@ const {
 const validator = (schema) => async (req, res, next) => {
   let { error } = schema.validate(req.body);
   if (error) {
-    if (req.file) {
-      await cloudinary.uploader.destroy(req.file.filename).catch((err) => {
-        next(err);
-      });
-    }
+    if (req.file) await deleteImage(req.file.filename);
     const errMsg = error.details.map((el) => el.message).join(",");
     throw new ExpressError(400, errMsg);
-  } else {
-    next();
   }
+  next();
 };
 
 // Validate Listing Middleware

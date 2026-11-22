@@ -1,11 +1,17 @@
 const ExpressError = require("../utils/ExpressError");
 
 // Page Not Found
-module.exports.notFound = (req, res, next) =>
+exports.notFound = (req, res, next) =>
   next(new ExpressError(404, "Page Not Found!"));
 
 // Error Handler middleware
-module.exports.handler = (err, req, res, next) => {
-  let { statusCode = 500, message = "Some Error Occurred!" } = err;
+exports.handler = (err, req, res, next) => {
+  console.log(err);
+  if (res.headersSent) return next(err);
+  const isCast = err.name === "CastError";
+  const statusCode = isCast ? 404 : err.statusCode || 500;
+  const message = isCast
+    ? "Page Not Found!"
+    : err.message || "Some Error Occurred!";
   res.status(statusCode).render("error", { message });
 };

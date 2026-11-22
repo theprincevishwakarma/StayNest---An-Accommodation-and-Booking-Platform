@@ -1,6 +1,8 @@
 const mongoose = require("mongoose");
 const Schema = mongoose.Schema;
 const Review = require("./review");
+const { CATEGORIES } = require("../config/constants");
+const { deleteImage } = require("../integrations/image");
 
 const listingSchema = new Schema({
   title: {
@@ -27,21 +29,7 @@ const listingSchema = new Schema({
   },
   category: {
     type: String,
-    enum: [
-      "demolistings",
-      "trending",
-      "rooms",
-      "iconic Cities",
-      "food",
-      "mountains",
-      "castles",
-      "amazing Pools",
-      "camping",
-      "farms",
-      "arctic",
-      "cottage",
-      "apartment",
-    ],
+    enum: ["demolistings", ...CATEGORIES],
   },
   geometry: {
     type: {
@@ -57,9 +45,9 @@ const listingSchema = new Schema({
 });
 
 listingSchema.post("findOneAndDelete", async (listing) => {
-  if (listing) {
-    await Review.deleteMany({ _id: { $in: listing.reviews } });
-  }
+  if (!listing) return;
+  await Review.deleteMany({ _id: { $in: listing.reviews } });
+  await deleteImage(listing.image?.filename);
 });
 
 const Listing = mongoose.model("Listing", listingSchema);

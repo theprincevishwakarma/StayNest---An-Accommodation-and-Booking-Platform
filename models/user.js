@@ -1,4 +1,3 @@
-const { cloudinary } = require("../config/cloudConfig");
 const mongoose = require("mongoose");
 const Schema = mongoose.Schema;
 const Listing = require("./listing");
@@ -52,10 +51,7 @@ userSchema.post("findOneAndDelete", async (user) => {
   if (!user) return;
 
   const listings = await Listing.find({ owner: user._id });
-  for (const listing of listings) {
-    await Listing.findByIdAndDelete(listing._id);
-    await cloudinary.uploader.destroy(listing.image.filename);
-  }
+  for (const { _id } of listings) await Listing.findByIdAndDelete(_id);
   await Review.deleteMany({ author: user._id });
 });
 

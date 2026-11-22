@@ -1,23 +1,19 @@
-const Review = require("../models/review");
-const Listing = require("../models/listing");
+const reviewService = require("../services/review.services");
 
-module.exports.createReview = async (req, res, next) => {
-  let listing = await Listing.findById(req.params.id);
-  let newReview = new Review(req.body.review);
-  newReview.author = req.user._id;
-
-  listing.reviews.push(newReview);
-
-  await newReview.save();
-  await listing.save();
+exports.createReview = async (req, res, next) => {
+  const { id } = req.params;
+  await reviewService.add({
+    listingId: id,
+    data: req.body.review,
+    authorId: req.user._id,
+  });
   req.flash("success", "New Review Created!");
   res.redirect(`/listings/${req.params.id}`);
 };
 
-module.exports.destroyReview = async (req, res) => {
-  let { id, reviewId } = req.params;
-  await Listing.findByIdAndUpdate(id, { $pull: { reviews: reviewId } });
-  await Review.findByIdAndDelete(reviewId);
+exports.destroyReview = async (req, res) => {
+  const { id, reviewId } = req.params;
+  await reviewService.remove(id, reviewId);
   req.flash("success", "Review Deleted!");
   res.redirect(`/listings/${id}`);
 };
