@@ -184,14 +184,32 @@ select:focus {
 }
 
 /* Navbar */
+/* Navbar */
 
 .navbar {
   background-color: #f7f7f7;
-  padding: 1rem 0rem;
+  padding: 0.6rem 0;
+}
+
+.navbar .container-fluid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0 1.25rem;
+}
+
+#nav-explore {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-shrink: 0;
 }
 
 .navbar-logo {
-  padding-left: 1rem;
+  padding: 0;
+  margin: 0;
 }
 
 .navbar-logo-img {
@@ -205,33 +223,30 @@ select:focus {
 .nav-link {
   font-weight: 550;
   color: #222222b0;
-  transition: scale color 0.5s ease-in-out;
+  transition: color 0.5s ease-in-out;
 }
 
 .nav-link:hover {
   color: #222222;
 }
 
-.navbar-collapse {
-  flex-wrap: wrap;
-  justify-content: space-between;
+.navbar-nav {
+  align-items: center;
 }
 
-@media (min-width: 767px) {
-  .navbar-collapse {
-    display: flex !important;
-  }
-}
+/* Search */
 
-@media (max-width: 767px) {
-  .login-btn {
-    width: 5rem;
-  }
+.nav-search {
+  flex: 1 1 280px;
+  max-width: 460px;
+  margin: 0 auto; /* centres the search between brand and links */
 }
 
 .search {
+  flex: 1;
+  min-width: 0;
   border-radius: 2rem !important;
-  padding: 0.5rem 2rem;
+  padding: 0.5rem 1.25rem;
   border: none;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
 }
@@ -241,34 +256,108 @@ select:focus {
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
 }
 
-@media (max-width: 871px) {
-  .search {
-    display: none;
-  }
-  .search-btn {
-    display: none;
-  }
-}
-
 .form-control:focus {
   border-color: white !important;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4) !important;
 }
 
 .btn-search {
-  border-radius: 5rem;
+  flex-shrink: 0;
+  width: 2.5rem;
   height: 2.5rem;
+  padding: 0;
+  border-radius: 50%;
   background-color: #ef2755;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
   color: white;
   border: none;
 }
 
-.btn-search:hover {
-  background-color: #ef2755;
-}
+.btn-search:hover,
 .btn-search:active {
   background-color: #ef2755 !important;
+}
+
+/* Desktop / tablet landscape: 768px and up */
+@media (min-width: 768px) {
+  .navbar-collapse {
+    flex-grow: 0; /* links hug the right edge */
+    flex-basis: auto;
+  }
+
+  .navbar-collapse .navbar-nav {
+    flex-direction: row;
+    gap: 0.25rem;
+  }
+}
+
+/* Tight middle range: hide the text link, logo still goes to /listings */
+@media (min-width: 768px) and (max-width: 991.98px) {
+  #nav-explore .nav-link {
+    display: none;
+  }
+}
+
+/* Mobile: below 768px */
+@media (max-width: 767.98px) {
+  .navbar {
+    padding: 0.5rem 0;
+  }
+
+  #nav-explore .nav-link {
+    display: none;
+  }
+
+  #nav-explore {
+    order: 1;
+  }
+
+  .navbar-toggler {
+    order: 2;
+    border: none;
+    padding: 0.25rem 0.5rem;
+    margin-right: -0.5rem;
+  }
+
+  .navbar-toggler:focus {
+    box-shadow: 0 0 0 0.2rem rgba(239, 39, 85, 0.2);
+  }
+
+  /* search on its own full-width row, aligned with logo edge */
+  .nav-search {
+    order: 2;
+    max-width: 70%;
+    margin: 0;
+  }
+
+  .search {
+    padding: 0.5rem 1.1rem;
+    font-size: 0.95rem;
+  }
+
+  /* menu opens below the search */
+  .navbar-collapse {
+    order: 4;
+    flex-basis: 100%;
+    border-top: 1px solid #e5e5e5;
+    padding-top: 0.25rem;
+  }
+
+  .navbar-collapse .navbar-nav {
+    align-items: flex-start;
+  }
+
+  .login-btn {
+    display: inline-block;
+    margin: 0.25rem 0 0.5rem;
+  }
+}
+
+/* Very small phones */
+@media (max-width: 399.98px) {
+  #nav-explore .nav-link {
+    display: none;
+  }
 }
 
 /* filters */
