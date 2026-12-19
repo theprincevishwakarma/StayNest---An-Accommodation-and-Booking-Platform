@@ -5,6 +5,7 @@ const {
   listingSchema,
   reviewSchema,
   userSchema,
+  bookingSchema,
 } = require("../validators/index");
 
 const validator = (schema) => async (req, res, next) => {
@@ -25,3 +26,6 @@ exports.validateReview = validator(reviewSchema);
 
 // Validate User Middleware
 exports.validateUser = validator(userSchema);
+
+// Validate Booking Middleware
+exports.validateBooking = validator(bookingSchema);

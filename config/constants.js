@@ -13,3 +13,5 @@ exports.CATEGORIES = [
   "cottage",
   "apartment",
 ];
+
+exports.MAX_GUESTS = 16;

@@ -9,6 +9,7 @@ router.use("/auth", require("./auth"));
 router.use("/listings", require("./listing"));
 
 router.use("/book/stays", require("./booking"));
+router.use("/api/payment", require("./payment"));
 
 router.use("/listings/:id/reviews", require("./review"));
 

@@ -207,12 +207,6 @@
                                     </strong>
                                 </div>
 
-                                <button type="button" class="sn-breakdown-button" id="sn-breakdown-toggle"
-                                    aria-expanded="false">
-                                    <span>Price breakdown</span>
-                                    <i class="fa-solid fa-chevron-down"></i>
-                                </button>
-
                                 <div class="sn-breakdown-details" id="sn-breakdown">
                                     <div class="sn-breakdown-row">
                                         <span>Accommodation</span>
@@ -325,7 +319,6 @@
                 const NIGHTLY = Number("<%= nightlyPrice %>") || 0;
                 const TAX_RATE = Number("<%= TAX_RATE %>");
                 const MAX_GUESTS = 16;
-                const BASE_GUESTS = 2;     // guests included in the nightly price
                 const EXTRA_FEE = NIGHTLY;   // ₹ per extra guest per night
                 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -347,11 +340,10 @@
                     const outDate = parse($("sn-hidden-checkout").value);
                     const nights = Math.max(1, Math.round((outDate - inDate) / 86400000));
 
-                    const extraGuests = Math.max(0, guests - BASE_GUESTS);
-                    const extra = extraGuests * EXTRA_FEE * nights;           // extra-guest fee
+                    const extra = guests * EXTRA_FEE * nights;           // extra-guest fee
                     const room = Math.round(NIGHTLY * nights * 100) / 100;   // base stay
-                    const tax = Math.round((room + extra) * TAX_RATE * 100) / 100;
-                    const total = Math.round((room + extra + tax) * 100) / 100;
+                    const tax = Math.round((extra) * TAX_RATE * 100) / 100;
+                    const total = Math.round((extra + tax) * 100) / 100;
 
                     $("sn-nights").textContent = nights;
                     $("sn-nights-label").textContent = nights === 1 ? "night" : "nights";
@@ -359,9 +351,9 @@
 
                     // Extra guests row: only visible when there are extra guests
                     const extraRow = $("sn-extra-row");
-                    extraRow.hidden = extraGuests === 0;
+                    extraRow.hidden = guests === 0;
                     $("sn-extra-label").textContent =
-                        `Extra guests (${extraGuests} × ₹${EXTRA_FEE} × ${nights} ${nights === 1 ? "night" : "nights"})`;
+                        `guests (${guests} × ₹${EXTRA_FEE} × ${nights} ${nights === 1 ? "night" : "nights"})`;
                     $("sn-extra-total").textContent = money(extra);
 
                     $("sn-tax-total").textContent = money(tax);
@@ -433,14 +425,5 @@
                 $("sn-minus-guest").addEventListener("click", () => { if (guests > 1) { guests--; renderGuests(); } });
                 $("sn-plus-guest").addEventListener("click", () => { if (guests < MAX_GUESTS) { guests++; renderGuests(); } });
                 renderGuests();
-
-                /* ---------- PRICE BREAKDOWN TOGGLE ---------- */
-                const toggle = $("sn-breakdown-toggle");
-                const panel = $("sn-breakdown");
-                toggle.addEventListener("click", () => {
-                    const isOpen = panel.classList.toggle("is-open");
-                    toggle.classList.toggle("is-open", isOpen);
-                    toggle.setAttribute("aria-expanded", String(isOpen));
-                });
             });
         </script>
