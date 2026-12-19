@@ -8,6 +8,7 @@ exports.renderBookingPage = async (req, res) => {
     listing,
     originalImageUrl: lowQuality(listing.image.url),
     showSearch: false,
+    key: process.env.RAZORPAY_KEY_ID,
   });
 };
 
@@ -15,7 +16,7 @@ exports.renderAllBookingStays = async (req, res) => {
   const bookings = await bookingService.getGuestBooking(req.user._id);
   if (!bookings.length) {
     req.flash("success", "Reserve Some Stays!");
-    res.redirect("/listings");
+    return res.redirect("/listings");
   }
   return res.render("./bookings/show", { bookings });
 };
