@@ -58,19 +58,14 @@
                                 <a href="/auth/terms" class="sn-inline-link">booking terms</a>.
                             </p>
 
-                            <form action="/api/payment/<%= listing._id %>" method="POST" id="sn-checkout-form">
-                                <input type="hidden" name="booking[checkIn]" id="sn-hidden-checkin"
-                                    value="<%= demoCheckIn %>">
+                            <form id="sn-checkout-form">
+                                <input type="hidden" id="sn-hidden-checkin" value="<%= demoCheckIn %>">
+                                <input type="hidden" id="sn-hidden-checkout" value="<%= demoCheckOut %>">
+                                <input type="hidden" id="sn-hidden-guests" value="<%= demoGuests %>">
+                                <input type="hidden" id="sn-hidden-total-price" value="<%= demoTotal %>">
 
-                                <input type="hidden" name="booking[checkOut]" id="sn-hidden-checkout"
-                                    value="<%= demoCheckOut %>">
-
-                                <input type="hidden" name="booking[guests]" id="sn-hidden-guests"
-                                    value="<%= demoGuests %>">
-
-                                <button type="submit" class="sn-payment-button">
-                                    <span class="title" style="color:rgb(255, 255, 255);">Continue to
-                                        payment</span>
+                                <button type="button" id="sn-pay-btn" class="sn-payment-button">
+                                    <span class="title" style="color:rgb(255,255,255);">Continue to payment</span>
                                     <i class="fa-solid fa-arrow-right"></i>
                                 </button>
                             </form>
@@ -311,7 +306,7 @@
                 </div>
             </div>
         </div>
-
+        <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
         <script>
             document.addEventListener("DOMContentLoaded", () => {
                 /* ---------- CONSTANTS + HELPERS ---------- */
@@ -340,25 +335,18 @@
                     const outDate = parse($("sn-hidden-checkout").value);
                     const nights = Math.max(1, Math.round((outDate - inDate) / 86400000));
 
-                    const extra = guests * EXTRA_FEE * nights;           // extra-guest fee
-                    const room = Math.round(NIGHTLY * nights * 100) / 100;   // base stay
-                    const tax = Math.round((extra) * TAX_RATE * 100) / 100;
-                    const total = Math.round((extra + tax) * 100) / 100;
+                    const room = Math.round(NIGHTLY * nights * guests * 100) / 100;
+                    const tax = Math.round(room * TAX_RATE * 100) / 100;
+                    const total = Math.round((room + tax) * 100) / 100;
 
                     $("sn-nights").textContent = nights;
-                    $("sn-nights-label").textContent = nights === 1 ? "night" : "nights";
+                    $("sn-nights-label").textContent =
+                        (nights === 1 ? "night" : "nights") + (guests > 1 ? ` × ${guests} guests` : "");
                     $("sn-room-total").textContent = money(room);
-
-                    // Extra guests row: only visible when there are extra guests
-                    const extraRow = $("sn-extra-row");
-                    extraRow.hidden = guests === 0;
-                    $("sn-extra-label").textContent =
-                        `guests (${guests} × ₹${EXTRA_FEE} × ${nights} ${nights === 1 ? "night" : "nights"})`;
-                    $("sn-extra-total").textContent = money(extra);
-
+                    $("sn-extra-row").hidden = true;
                     $("sn-tax-total").textContent = money(tax);
                     $("sn-grand-total").textContent = money(total);
-                    $("sn-breakdown-room").textContent = money(room + extra);
+                    $("sn-breakdown-room").textContent = money(room);
                     $("sn-breakdown-tax").textContent = money(tax);
                     $("sn-hidden-total-price").value = total;
                 }
@@ -425,5 +413,59 @@
                 $("sn-minus-guest").addEventListener("click", () => { if (guests > 1) { guests--; renderGuests(); } });
                 $("sn-plus-guest").addEventListener("click", () => { if (guests < MAX_GUESTS) { guests++; renderGuests(); } });
                 renderGuests();
+
+                /* ---------- PAYMENT ---------- */
+                const payBtn = $("sn-pay-btn");
+
+                payBtn.addEventListener("click", async () => {
+                    payBtn.disabled = true;
+                    try {
+                        const payload = {
+                            checkIn: $("sn-hidden-checkin").value,
+                            checkOut: $("sn-hidden-checkout").value,
+                            guests: Number($("sn-hidden-guests").value)
+                        };
+
+                        const res = await fetch("/api/payment/create-order/<%= listing._id %>", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify(payload)
+                        });
+                        const order = await res.json();
+                        if (!res.ok) throw new Error(order.error || "Could not create order");
+
+                        const rzp = new Razorpay({
+                            key: "<%= key %>",
+                            amount: order.amount,
+                            currency: order.currency,
+                            order_id: order.id,
+                            name: "StayNest",
+                            description: "An Accommodation Platform",
+                            theme: { color: "#ff1a46" },
+                            handler: async (rzpResponse) => {
+                                const v = await fetch("/api/payment/verify", {
+                                    method: "POST",
+                                    headers: { "Content-Type": "application/json" },
+                                    body: JSON.stringify({ ...rzpResponse, ...payload, listingId: "<%= listing._id %>" })
+                                });
+                                if (v.ok) window.location.href = "/book/stays";
+                                else alert("Payment could not be verified. Please contact support.");
+                            },
+                            modal: { ondismiss: () => { payBtn.disabled = false; } }
+                        });
+
+                        rzp.on("payment.failed", () => { payBtn.disabled = false; });
+                        rzp.open();
+                    } catch (err) {
+                        console.error(err);
+                        alert(err.message);
+                        payBtn.disabled = false;
+                    }
+                });
             });
+
+
+
+
+
         </script>
