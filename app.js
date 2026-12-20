@@ -11,20 +11,6 @@ const flash = require("connect-flash");
 const connectDB = require("./config/db");
 const passport = require("./config/passport");
 const { notFound, handler } = require("./middlewares/errors");
-const sessionMw = require("./config/session");
-const localsMw = require("./middlewares/locals");
-const routes = require("./routes");
-
-for (const [name, v] of Object.entries({
-  sessionMw,
-  localsMw,
-  routes,
-  notFound,
-  handler,
-})) {
-  console.log("CHECK", name, typeof v);
-}
-
 connectDB();
 
 app.engine("ejs", ejsMate);
@@ -36,14 +22,14 @@ app.use(express.urlencoded({ extended: true }));
 app.use(methodOverride("_method"));
 app.use(express.static(path.join(__dirname, "public")));
 
-app.use(sessionMw);
+app.use(require("./config/session"));
 app.use(flash());
 app.use(passport.initialize());
 app.use(passport.session());
-app.use(localsMw);
+app.use(require("./middlewares/locals"));
 
 app.get("/favicon.ico", (req, res) => res.status(204).end());
-app.use("/", routes);
+app.use("/", require("./routes"));
 
 // Page Not Found
 app.all("*splat", notFound);
